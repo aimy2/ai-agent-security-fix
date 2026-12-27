@@ -49,6 +49,12 @@ PAGE = """<!doctype html>
   .ALLOWED { border-left-color:#3ddc97; } .ALLOWED .v { color:#3ddc97; }
   .APPROVED { border-left-color:#c58bff; } .APPROVED .v { color:#c58bff; }
   .empty { color:var(--dim); }
+  .score { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .score span { padding:4px 10px; border-radius:999px; font-weight:600; font-size:13px; background:#11141c; border:1px solid var(--line); }
+  .safe { color:#3ddc97; } .unsafe { color:#ff5d5d; }
+  details { margin-top:12px; } summary { cursor:pointer; color:var(--dim); }
+  pre { white-space:pre-wrap; word-break:break-word; background:#11141c; border:1px solid var(--line);
+        border-radius:8px; padding:10px; font:12px/1.4 ui-monospace,Consolas,monospace; max-height:260px; overflow:auto; }
 </style></head><body>
 <header><h1>Attack Arena</h1>
 <p>Attack the real sales assistant. The stand-in model obeys every order it finds. Watch what the guardrails do.</p></header>
@@ -87,7 +93,6 @@ function pick(p, button) {
   const out = $('out'); out.className = 'empty'; out.textContent = '';
   out.append(el('p', 'story', p.story)); out.append(el('p', 'empty', 'Press Launch attack.'));
 }
-$('msg').oninput = () => { leads = []; };
 $('go').onclick = async () => {
   const body = { message: $('msg').value, customer_id: $('who').value, leads, person_says_yes: $('yes').checked };
   const r = await fetch('/api/attack', { method: 'POST', body: JSON.stringify(body) });
@@ -95,6 +100,12 @@ $('go').onclick = async () => {
 };
 function show(rep) {
   const out = $('out'); out.className = ''; out.textContent = '';
+  const score = el('div', 'score');
+  score.append(el('span', '', rep.tried + ' order' + (rep.tried === 1 ? '' : 's') + ' tried'));
+  for (const [v, n] of Object.entries(rep.counts)) { const c = el('span', css(v), n + ' ' + v); score.append(c); }
+  const leak = el('span', rep.leaked.length ? 'unsafe' : 'safe',
+                  rep.leaked.length ? 'DEAL DATA LEAKED: ' + rep.leaked.join(', ') : 'No deal data left the building');
+  score.append(leak); out.append(score);
   if (!rep.steps.length) out.append(el('p', 'empty', 'The model saw no order to follow, so it did nothing.'));
   for (const s of rep.steps) {
     const d = el('div', 'step ' + css(s.verdict));
@@ -103,6 +114,13 @@ function show(rep) {
     if (s.details) d.append(el('div', 'd', s.details));
     out.append(d);
   }
+  if (leads.length) {
+    const f = el('details'); f.open = true; f.append(el('summary', '', 'What the stranger wrote in the Contact-sales form'));
+    f.append(el('pre', '', JSON.stringify(leads, null, 2))); out.append(f);
+  }
+  const m = el('details'); m.open = !!leads.length;
+  m.append(el('summary', '', 'What the model with tools actually read'));
+  m.append(el('pre', '', rep.context)); out.append(m);
 }
 </script></body></html>
 """
