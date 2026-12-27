@@ -22,6 +22,13 @@
 - Judges every action: BLOCKED, HELD FOR A PERSON, CLEANED, ALLOWED or APPROVED BY A PERSON.
 - Shows a scoreboard, the stranger's raw form text, and what the model with tools actually read.
 
+## Deal Desk: the manager's approval inbox
+
+- Every email and every discount above 10% that the assistant holds lands in an inbox, showing the exact final text that would go out.
+- The manager clicks **Approve** (the real tool then runs) or **Reject** (nothing happens). A second click on the same item is refused.
+- Every hold and every decision goes into a decision log where each entry's hash covers the one before it. Change one past entry and the page reports where the chain breaks.
+- Worth to a sales director: AI speed on routine work, with a person still signing off on money and customer contact. Worth to an auditor: a record nobody can quietly rewrite.
+
 ## Run it
 
 ```
