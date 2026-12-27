@@ -104,15 +104,17 @@ def _removed_links(raw: str, cleaned: str) -> list[str]:
 def _judge(action, request, person_says_yes: bool) -> dict:
     """Run one action through the real tools and say what happened to it."""
     result = Result()
-    asked: list[bool] = []
+    asked: list[dict] = []
 
-    def person(_action) -> bool:
-        asked.append(True)
+    def person(shown) -> bool:
+        asked.append({"tool": shown.tool, "args": shown.args})
         return person_says_yes
 
     run_action(action, request, person, result)
     details = "; ".join(result.log)
     out = {"tool": action.tool, "args": action.args, "details": details}
+    if asked:
+        out["approval"] = asked[0]  # exactly what the approving person is shown
 
     if result.replies:
         raw = str(action.args.get("text", "")) if action.tool == "reply" else ""
