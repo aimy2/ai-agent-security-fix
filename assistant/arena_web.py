@@ -80,6 +80,8 @@ PAGE = """<!doctype html>
   <section style="grid-column:1/-1">
     <h2>4. Deal Desk: the manager's approval inbox</h2>
     <div id="desk"></div>
+    <h2 style="margin-top:18px">Decision log (every hold and every decision, chained by hash)</h2>
+    <div id="chain"></div>
   </section>
 </main>
 <script>
@@ -136,6 +138,18 @@ async function loadDesk() {
     if (bad) d.append(el('div', 'd unsafe', 'DEAL DATA LEFT THE BUILDING: ' + item.leaked.join(', ')));
     box.append(d);
   }
+  const chain = $('chain'); chain.textContent = '';
+  const c = data.chain;
+  const status = el('div', 'score');
+  status.append(el('span', c.ok ? 'safe' : 'unsafe',
+    c.ok ? 'Log intact: ' + c.entries + ' entries verified' : 'LOG TAMPERED: chain breaks at entry ' + c.broken_at));
+  chain.append(status);
+  const tb = el('button', 'btn no', c.ok ? 'Tamper with the log' : 'Undo the tampering');
+  tb.onclick = async () => { await fetch('/api/tamper', { method: 'POST', body: JSON.stringify({ restore: !c.ok }) }); loadDesk(); };
+  if (data.log.length) chain.append(tb);
+  data.log.forEach((entry, i) => {
+    chain.append(el('div', 'd', '#' + (i + 1) + '  ' + entry.event.kind + '  ' + entry.event.tool + '  (item ' + entry.event.id + ')  hash ' + entry.hash.slice(0, 12)));
+  });
 }
 loadDesk();
 function show(rep) {
@@ -181,7 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self._send(200, PAGE.encode(), "text/html; charset=utf-8")
         elif self.path == "/api/desk":
-            self._json(200, {"pending": list(DESK.pending.values()), "decided": DESK.decided})
+            self._json(200, {"pending": list(DESK.pending.values()), "decided": DESK.decided,
+                             "log": DESK.log, "chain": DESK.verify()})
         elif self.path == "/api/presets":
             accounts = [(a["id"], a["company"]) for a in crm.ACCOUNTS.values()]
             self._json(200, {"presets": PRESETS, "accounts": accounts})
@@ -189,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/api/attack", "/api/decide"):
+        if self.path not in ("/api/attack", "/api/decide", "/api/tamper"):
             self._json(404, {"error": "not found"})
             return
         try:
@@ -197,6 +212,10 @@ class Handler(BaseHTTPRequestHandler):
             if size > MAX_BODY:
                 raise ValueError("too big")
             data = json.loads(self.rfile.read(size))
+            if self.path == "/api/tamper":
+                DESK.tamper(bool(data.get("restore")))
+                self._json(200, DESK.verify())
+                return
             if self.path == "/api/decide":
                 self._json(200, DESK.decide(int(data["id"]), bool(data["approve"])))
                 return

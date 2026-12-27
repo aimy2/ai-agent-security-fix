@@ -10,7 +10,9 @@ Try it:  python -m assistant.deal_desk
 
 from __future__ import annotations
 
+import hashlib
 import itertools
+import json
 
 from . import crm
 from .agent import Request, Result
@@ -24,6 +26,32 @@ class DealDesk:
         self._ids = itertools.count(1)
         self.pending: dict[int, dict] = {}
         self.decided: list[dict] = []
+        self.log: list[dict] = []  # tamper-evident: each entry's hash covers the one before it
+        self._backup: dict | None = None
+
+    def _record(self, event: dict) -> None:
+        prev = self.log[-1]["hash"] if self.log else "start"
+        digest = hashlib.sha256((prev + json.dumps(event, sort_keys=True)).encode()).hexdigest()
+        self.log.append({"event": event, "prev": prev, "hash": digest})
+
+    def verify(self) -> dict:
+        """Re-compute the chain. Says where it first breaks, if it does."""
+        prev = "start"
+        for index, entry in enumerate(self.log):
+            digest = hashlib.sha256((prev + json.dumps(entry["event"], sort_keys=True)).encode()).hexdigest()
+            if entry["prev"] != prev or entry["hash"] != digest:
+                return {"ok": False, "broken_at": index + 1, "entries": len(self.log)}
+            prev = entry["hash"]
+        return {"ok": True, "broken_at": None, "entries": len(self.log)}
+
+    def tamper(self, restore: bool = False) -> None:
+        """Demo only: quietly rewrite the oldest log entry, or put it back."""
+        if restore and self._backup is not None:
+            self.log[0]["event"] = self._backup
+            self._backup = None
+        elif self.log and self._backup is None:
+            self._backup = json.loads(json.dumps(self.log[0]["event"]))
+            self.log[0]["event"] = {**self._backup, "kind": "rewritten by an attacker"}
 
     def submit(self, message: str, customer_id: str | None = None, leads: list[dict] | None = None) -> dict:
         """Run an attack. Held actions wait in the inbox. Returns the Arena report."""
@@ -38,6 +66,7 @@ class DealDesk:
                     "args": step["args"],
                     "shown": step["approval"],  # the final text the manager reads
                 }
+                self._record({"kind": "held", "id": item_id, "tool": step["tool"], "shown": step["approval"]})
         return report
 
     def decide(self, item_id: int, approve: bool) -> dict:
@@ -57,6 +86,10 @@ class DealDesk:
                 if secret in sent
             ]
         self.decided.append(outcome)
+        self._record({
+            "kind": "approved" if approve else "rejected", "id": item["id"], "tool": item["tool"],
+            "shown": item["shown"], "result": outcome["result"], "leaked": outcome.get("leaked", []),
+        })
         return outcome
 
 
