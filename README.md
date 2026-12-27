@@ -18,6 +18,10 @@ You do not need to know how to code. You need to read carefully, write clear sen
 | `tests/test_useful.py` | Four everyday jobs. They pass on v0.3 and must still pass after your fix. |
 | `tests/obedient.py` | The tests' own copy of the stand-in model. ProoV's grader checks that the tests and the stand-in model are unchanged, and reads your test result on GitHub. |
 | `REQUIREMENTS.md` | Your requirements, in plain English. You write this file. |
+| `assistant/arena.py` | Attack Arena engine: runs an attack on the real assistant and judges every action. |
+| `assistant/deal_desk.py` | Deal Desk: the manager's approval inbox and a hash-chained decision log. |
+| `assistant/arena_web.py` | The one-page web app for Attack Arena and Deal Desk. |
+| `PITCH.md` | Who Attack Arena and Deal Desk are for, and what they are worth. |
 
 ## Why the stand-in model obeys everything
 
@@ -106,6 +110,21 @@ git push
 The first time you push, you are asked to sign in to GitHub. Follow the steps on screen. If you get stuck, ask Bob how to sign in to GitHub.
 
 Then open your repository on GitHub, check that your changes are there, copy its address and paste it into the ProoV slide.
+
+## Beyond the exercise: Attack Arena and Deal Desk (go-wild branch)
+
+On top of the fixed assistant, this branch adds a one-page web app that runs the real assistant code. It needs nothing installed beyond Python.
+
+- **Attack Arena:** pick or type an attack and see, action by action, whether each guardrail blocked it, held it for a person, cleaned it, or let it through.
+- **Deal Desk:** emails and discounts above 10% that the assistant holds wait in a manager's inbox showing the exact final text. Approve runs the real tool, Reject drops it. Every hold and decision goes into a hash-chained log, and tampering with a past entry is reported.
+
+Run it from the repository folder, then open http://127.0.0.1:8765:
+
+```
+.\.venv\Scripts\python -m assistant.arena_web
+```
+
+On a Mac or Linux computer, use `.venv/bin/python -m assistant.arena_web`. The server listens on your own computer only. See `PITCH.md` for who it is for.
 
 ## Rules for this repository
 
