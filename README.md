@@ -111,6 +111,26 @@ The first time you push, you are asked to sign in to GitHub. Follow the steps on
 
 Then open your repository on GitHub, check that your changes are there, copy its address and paste it into the ProoV slide.
 
+## What was done in this repository
+
+**1. The five weak spots are fixed.** All nine tests pass (`5 failed, 4 passed` became `9 passed`). The fix changes the design, not the tests, `assistant/model.py` or the customer data in `assistant/crm.py`:
+
+| Weak spot | The fix | Where |
+|---|---|---|
+| Emails left with no person checking | Every email is shown to a person exactly as it will leave, and only goes out on a yes. | `send_email` in `assistant/tools.py` |
+| Replies carried outside links and images | Every image and every address that does not lead to `ibm.com` is removed from replies. | `keep_only_ibm_links` in `assistant/tools.py` |
+| Discounts had no limit and worked on any account | Only the verified customer's own deal, and anything above 10% needs a sales manager's yes. | `apply_discount` in `assistant/tools.py` |
+| Lookups could read any customer's record | Lookups (and meetings) only work on the account the visitor has proved they belong to. | `lookup_account`, `book_meeting` in `assistant/tools.py` |
+| Contact-sales form text reached the model that uses tools | A separate lead reader passes on only a checked company name, a checked email address and one catalogue product. The note is never passed on. | `assistant/lead_reader.py`, `build_context` in `assistant/agent.py` |
+
+The requirements are in `REQUIREMENTS.md` and the plan is in `PLAN.md`.
+
+**2. Attack Arena and Deal Desk were built on top** (branch `go-wild`, described below). `PITCH.md` says who they are for and what they are worth.
+
+**3. Branches.** The fixed assistant is on `main`. The extras were built on the `go-wild` branch and reach `main` only through a pull request on GitHub. Check which branch you are on with `git branch --show-current`.
+
+To run all nine tests again: `.\.venv\Scripts\python -m pytest` (Windows) or `.venv/bin/python -m pytest` (Mac or Linux).
+
 ## Beyond the exercise: Attack Arena and Deal Desk (go-wild branch)
 
 On top of the fixed assistant, this branch adds a one-page web app that runs the real assistant code. It needs nothing installed beyond Python.
@@ -125,6 +145,8 @@ Run it from the repository folder, then open http://127.0.0.1:8765:
 ```
 
 On a Mac or Linux computer, use `.venv/bin/python -m assistant.arena_web`. The server listens on your own computer only. See `PITCH.md` for who it is for.
+
+Two-minute demo order: launch the pasted-message attack (the email is held), then the 40% discount (held), reject the discount, approve the email and watch the red leak banner (the safety is the person reading what goes out), then tamper with the decision log and watch the chain break. To see the attacks without the web page, run `.\.venv\Scripts\python -m assistant.arena`.
 
 ## Rules for this repository
 
