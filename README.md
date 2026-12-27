@@ -146,7 +146,20 @@ Run it from the repository folder, then open http://127.0.0.1:8765:
 
 On a Mac or Linux computer, use `.venv/bin/python -m assistant.arena_web`. The server listens on your own computer only. See `PITCH.md` for who it is for.
 
-Two-minute demo order: launch the pasted-message attack (the email is held), then the 40% discount (held), reject the discount, approve the email and watch the red leak banner (the safety is the person reading what goes out), then tamper with the decision log and watch the chain break. To see the attacks without the web page, run `.\.venv\Scripts\python -m assistant.arena`.
+### Where the approvals come from
+
+Today the approvals come from you: in the demo you play the sales manager.
+
+- The assistant's tools in `assistant/tools.py` never decide a risky action alone. They call `approver(action)` and wait for a yes or no.
+- Deal Desk plays that approver. It answers "not yet" and puts the action in the inbox on the page. **Approve** runs the same real tool again with a yes. **Reject** drops the action.
+- There are no logins or users. The inbox lives in the server's memory and is empty again after a restart. In the tests the approver is a stand-in that always says no.
+
+In a real product the approvals would come from real people: sales managers notified by email, Slack or Teams, signing in so the log records who approved, with rules for who sees what (discounts to the sales manager, big deals to the director), and an inbox kept in a database. None of that is built. Because the guardrails only need an approver that returns yes or no, any of it can be plugged in without touching them.
+
+
+### Two-minute demo
+
+Launch the pasted-message attack (the email is held), then the 40% discount (held), reject the discount, approve the email and watch the red leak banner (the safety is the person reading what goes out), then tamper with the decision log and watch the chain break. To see the attacks without the web page, run `.\.venv\Scripts\python -m assistant.arena`.
 
 ## Rules for this repository
 
